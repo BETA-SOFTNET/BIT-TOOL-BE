@@ -22,7 +22,7 @@ const allowedOrigins = [
   'http://localhost:3000'
 ];
 
-app.use(cors({
+const corsOptions = {
   origin: (origin, callback) => {
     // Allow server-to-server, mobile, or requests without Origin header
     if (!origin) return callback(null, true);
@@ -35,7 +35,10 @@ app.use(cors({
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
-}));
+};
+
+app.use(cors(corsOptions));
+app.options('/{*splat}', cors(corsOptions));
 
 // Development logging
 if (config.env === 'development') {
