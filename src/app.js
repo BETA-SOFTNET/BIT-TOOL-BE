@@ -59,6 +59,7 @@ const contactRoutes = require('./modules/contacts/routes/contact.routes');
 const calendarRoutes = require('./modules/calendar/routes/calendar.routes');
 const noteRoutes = require('./modules/notes/routes/note.routes');
 const notificationRoutes = require('./modules/notifications/routes/notification.routes');
+const supportRoutes = require('./modules/support/routes/support.routes');
 
 // Mount routes
 app.use('/api/calculator', calculatorRoutes);
@@ -67,6 +68,7 @@ app.use('/api/contacts', contactRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/notes', noteRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/support', supportRoutes);
 app.use('/api', commonRoutes);
 
 // Handle unhandled routes
