@@ -7,8 +7,12 @@ class EventRepository {
   }
 
   async findById(id, userEmail, applicationName) {
+    const where = { id, userEmail };
+    if (applicationName && applicationName.toLowerCase() !== 'bit tool') {
+      where.applicationName = applicationName;
+    }
     return await models.CalendarEvent.findOne({
-      where: { id, userEmail, applicationName },
+      where,
       include: [{ model: models.CalendarCategory, as: 'category' }]
     });
   }
