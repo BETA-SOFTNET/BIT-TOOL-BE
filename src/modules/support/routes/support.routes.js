@@ -31,5 +31,7 @@ const optionalAuth = (req, res, next) => {
 router.get('/faqs', supportController.getFaqs);
 router.post('/tickets', optionalAuth, supportController.createTicket);
 router.get('/tickets', requireAuth, supportController.getTickets);
+router.get('/admin/tickets', requireAuth, supportController.getAllTickets);
+router.patch('/admin/tickets/:id/status', requireAuth, supportController.updateTicketStatus);
 
 module.exports = router;

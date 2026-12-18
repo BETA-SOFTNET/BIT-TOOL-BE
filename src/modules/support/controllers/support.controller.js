@@ -1,4 +1,5 @@
 const { StatusCodes } = require('http-status-codes');
+const { Op } = require('sequelize');
 const ApiResponse = require('../../../shared/responses/ApiResponse');
 const AppError = require('../../../shared/exceptions/AppError');
 const { models } = require('../../../database/connection');
@@ -120,8 +121,64 @@ const getTickets = async (req, res, next) => {
   }
 };
 
+const getAllTickets = async (req, res, next) => {
+  try {
+    const { status, search } = req.query;
+    const where = {};
+
+    if (status && status !== 'all') {
+      where.status = status;
+    }
+
+    if (search && search.trim()) {
+      const term = `%${search.trim()}%`;
+      where[Op.or] = [
+        { subject: { [Op.iLike]: term } },
+        { message: { [Op.iLike]: term } },
+        { userEmail: { [Op.iLike]: term } },
+        { name: { [Op.iLike]: term } },
+      ];
+    }
+
+    const tickets = await models.SupportTicket.findAll({
+      where,
+      order: [['createdAt', 'DESC']],
+    });
+
+    return ApiResponse.success(res, tickets, 'All support tickets retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateTicketStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const allowedStatuses = ['open', 'in_progress', 'resolved', 'closed'];
+
+    if (!allowedStatuses.includes(status)) {
+      return next(new AppError('Invalid ticket status.', StatusCodes.BAD_REQUEST));
+    }
+
+    const ticket = await models.SupportTicket.findByPk(id);
+    if (!ticket) {
+      return next(new AppError('Support ticket not found.', StatusCodes.NOT_FOUND));
+    }
+
+    ticket.status = status;
+    await ticket.save();
+
+    return ApiResponse.success(res, ticket, 'Support ticket status updated successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getFaqs,
   createTicket,
   getTickets,
+  getAllTickets,
+  updateTicketStatus,
 };
