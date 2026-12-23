@@ -54,6 +54,20 @@ app.get('/health', (req, res) => {
   return ApiResponse.success(res, null, 'Bit Tool Backend is running healthily');
 });
 
+app.get('/api/ci-cd/check', (req, res) => {
+  return ApiResponse.success(
+    res,
+    {
+      service: 'bittool-backend',
+      status: 'ok',
+      env: config.env || process.env.NODE_ENV || 'development',
+      uptimeSeconds: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString(),
+    },
+    'CI/CD check passed'
+  );
+});
+
 // Module routes
 const calculatorRoutes = require('./modules/calculator/routes/calculator.routes');
 const compareRoutes = require('./modules/calculator/routes/compare.routes');
