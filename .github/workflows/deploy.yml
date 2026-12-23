@@ -1,30 +1,57 @@
-name: Deploy Backend to Server
+name: Deploy bittool BE (production)
 
 on:
   push:
-    branches:
-      - main
+    branches: [production]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: bittool-be-prod
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 25
+    env:
+      COOLIFY_URL: http://151.185.32.189:8000
+      COOLIFY_TOKEN: ${{ secrets.COOLIFY_BE_PROD_BITTOOL_TOKEN }}
+      COOLIFY_UUID: vof0ayivcqgix9dgmfoqcnpo
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.0
+      - name: Deploy and wait for result
+        run: |
+          # remove stray spaces and line breaks from the secrets
+          url=$(printf '%s' "$COOLIFY_URL" | tr -d '[:space:]')
+          token=$(printf '%s' "$COOLIFY_TOKEN" | tr -d '[:space:]')
+          uuid=$(printf '%s' "$COOLIFY_UUID" | tr -d '[:space:]')
+          url="${url%/}"
 
-        with:
-          host: 204.168.244.118
-          username: root
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            cd /var/www/BIT-TOOL-BE
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$url" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || fail "URL secret must look like http://host:8000 (no quotes, no path)"
+          [[ "$uuid" =~ ^[a-z0-9]+$ ]] || fail "UUID secret is empty or has extra characters"
+          [ -n "$token" ] || fail "Token secret is empty"
 
-            git fetch origin
-            git reset --hard origin/main
+          api="$url/api/v1"
+          auth="Authorization: Bearer $token"
 
-            npm install
+          response=$(curl --fail-with-body -sS --max-time 30 -X POST -H "$auth" \
+            "$api/deploy?uuid=$uuid&force=false") || fail "Deploy request failed: $response"
 
-            pm2 restart bittool-api
+          id=$(echo "$response" | jq -r '.deployments[0].deployment_uuid // empty')
+          [ -n "$id" ] || fail "No deployment started: $response"
+          echo "Deployment $id started"
 
-            pm2 save
+          for i in 1 2 3 4 5; do
+            sleep 60
+            status=$(curl -fsS --max-time 30 -H "$auth" "$api/deployments/$id" \
+              | jq -r '.status // empty') || status=""
+            echo "Check $i of 5: ${status:-unknown}"
+            case "$status" in
+              finished) exit 0 ;;
+              failed|cancelled*) fail "Deployment $status" ;;
+            esac
+          done
+
+          fail "Still not finished after 5 checks. See the deployment log in Coolify"
