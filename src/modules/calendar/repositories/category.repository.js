@@ -6,8 +6,12 @@ class CategoryRepository {
   }
 
   async findById(id, userEmail, applicationName) {
+    const where = { id, userEmail };
+    if (applicationName && applicationName.toLowerCase() !== 'bit tool') {
+      where.applicationName = applicationName;
+    }
     return await models.CalendarCategory.findOne({
-      where: { id, userEmail, applicationName }
+      where
     });
   }
 

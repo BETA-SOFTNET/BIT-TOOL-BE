@@ -7,7 +7,7 @@ class ContactRepository {
 
   async findById(id, userEmail, applicationName) {
     const where = { id, userEmail };
-    if (applicationName) {
+    if (applicationName && applicationName.toLowerCase() !== 'bit tool') {
       where.applicationName = applicationName;
     }
     return await models.Contact.findOne({ where });
